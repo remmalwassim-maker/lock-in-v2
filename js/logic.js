@@ -48,7 +48,7 @@ export const emptyDay = () => ({ prayers: {}, ticks: {}, diary: '', darijaMin: 0
 export const getDay = (state, k) => ({ ...emptyDay(), ...(state.days[k] || {}) })
 export const defaultPlanner = () => {
   const p = {}
-  for (let d = 0; d < 7; d++) p[d] = { type: d >= 1 && d <= 5 ? 'uni' : 'free', uniStart: '09:00', uniEnd: '13:00', football: false, run: d === 2 || d === 4 || d === 6, uber: false }
+  for (let d = 0; d < 7; d++) p[d] = { type: d >= 1 && d <= 5 ? 'uni' : 'free', football: false, run: d === 2 || d === 4 || d === 6, uber: false }
   return p
 }
 const arr = (state, k) => state[k] || []
@@ -63,7 +63,7 @@ export function dayCfg(state, k) {
   let type = p.type
   if (type === 'night' && !state.settings.nightShift) type = 'uni'
   const uber = getDay(state, k).uber ?? p.uber
-  return { type, uniStart: p.uniStart, uniEnd: p.uniEnd, football: !!p.football, run: !!p.run && !p.football, uber: !!uber, revision: isRevision(state, k), exam: isExamDay(state, k), friday: dow(k) === 5 }
+  return { type, football: !!p.football, run: !!p.run && !p.football, uber: type !== 'night' && !!uber, revision: isRevision(state, k), exam: isExamDay(state, k), friday: dow(k) === 5 }
 }
 export const isShiftDay = (state, k) => dayCfg(state, k).type === 'night'
 export const dayTypeLabel = (state, k) => { const c = dayCfg(state, k); return (c.exam ? 'Exam day' : c.revision ? 'Revision day' : { uni: 'Uni day', free: 'Free day', night: 'Night shift day' }[c.type]) + (c.uber ? ' + Uber Eats' : '') }
@@ -210,8 +210,7 @@ export function blocksFor(state, k) {
     add('shiftstart', 'SHIFT', 1380, 1440)
     return B
   }
-  if (c.type === 'uni') add('uni', 'UNI', T(c.uniStart), T(c.uniEnd))
-  else if (weekday) add('train', trainLabel, 540, 720, '3 hours, timed.')
+  if (c.type !== 'uni' && weekday) add('train', trainLabel, 540, 720, '3 hours, timed.')
   sess()
   if (c.uber) {
     add('gymrun', 'GYM + RUN', 960, 1050)
@@ -312,6 +311,13 @@ export function summaryText(state, w) {
   if (wins.length) L.push('', 'Wins:', ...wins.map(([k, t]) => `- ${prettyDate(k)}: ${t}`))
   const tr = dates.flatMap((k) => getDay(state, k).trades.map((t) => ({ k, ...t })))
   if (tr.length) L.push('', 'Trades:', ...tr.map((t) => `- ${prettyDate(t.k)} ${t.time} ${t.dir} ${t.outcome}${t.usd !== '' && t.usd != null ? ` $${t.usd}` : ''}${t.r !== '' && t.r != null ? ` ${t.r}R` : ''}${t.followed === false ? ' RULE BROKEN' : ''}${t.sim ? ' (sim)' : ''}`))
+  if ((state.counters || []).length) L.push('', 'Counters:', ...state.counters.map((c) => `- ${c.name}: ${counterDays(c, Date.now())} days, best ${Math.floor(counterBest(c, Date.now()))}, relapses ${(c.history || []).length}`))
   L.push('', '(Diary is private and not included.)')
   return L.join('\n')
 }
+
+// ---------- addiction counters: a streak since a start time; a relapse resets it and is kept in the history ----------
+export const counterMs = (c, nowMs) => Math.max(0, nowMs - c.since)
+export const counterDays = (c, nowMs) => Math.floor(counterMs(c, nowMs) / 864e5)
+export const counterBest = (c, nowMs) => Math.max(counterMs(c, nowMs), ...(c.history || []).map((h) => h.end - h.start)) / 864e5
+export function counterRelapse(c, nowMs, note = '') { c.history = [...(c.history || []), { start: c.since, end: nowMs, note }]; c.since = nowMs }

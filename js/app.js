@@ -14,6 +14,22 @@ import { renderPlan } from './views/plan.js'
 import { renderSettings } from './views/settings.js'
 
 const $ = (s) => document.querySelector(s)
+const localDT = (ms) => { const d = new Date(ms), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}` }
+// Apple Health bridge: an iOS Shortcut opens the app with ?weight=&run=&runmin=&gym=1&date=. It is held until the PIN is entered, then logged.
+try {
+  const q = new URLSearchParams(location.search)
+  if (['weight', 'run', 'gym'].some((x) => q.has(x))) { sessionStorage.setItem('lockin3.pending', JSON.stringify(Object.fromEntries(q))); history.replaceState(null, '', location.pathname) }
+} catch {}
+function applyPending() {
+  let raw = null; try { raw = sessionStorage.getItem('lockin3.pending'); sessionStorage.removeItem('lockin3.pending') } catch {}
+  if (!raw) return
+  const p = JSON.parse(raw), k = /^\d{4}-\d\d-\d\d$/.test(p.date || '') ? p.date : todayKey(), done = []
+  const kg = Number(p.weight), km = Number(p.run), min = Number(p.runmin) || 0
+  if (kg > 30 && kg < 250) { S.weights = S.weights.filter((x) => x.date !== k); S.weights.push({ id: uid(), date: k, kg }); done.push(`${kg} kg`) }
+  if (km > 0 && km < 100) { S.runs = S.runs.filter((x) => x.date !== k); S.runs.push({ id: uid(), date: k, km, min }); done.push(`${km} km run`) }
+  if (p.gym === '1' && !S.gym.some((x) => x.date === k)) { const g = L.gymPlan(k) || { split: L.SPLITS[0], abs: false }; S.gym.push({ id: uid(), date: k, split: g.split, abs: g.abs ? 'yes' : 'no', note: 'From Health' }); done.push('gym') }
+  if (done.length) { commit(); toast('Imported from Health', done.join(', '), 'ok') }
+}
 const main = $('#main')
 const TABS = ['now', 'today', 'log', 'week', 'plan']
 let route = { tab: 'now', sub: null }
@@ -138,6 +154,10 @@ const actions = {
   doOldDelete: () => { ST.deleteLegacyV2(); closeSheet(); render(); toast('Old data deleted') },
   resetAsk: () => openSheet('Delete all data', `<p>This deletes the PIN and every day, log and diary entry on this phone. It cannot be undone. Export first if unsure.</p><button class="btn danger big-btn wide" data-act="doReset">Delete everything</button><button class="btn ghost wide" data-act="closeSheet">Cancel</button>`),
   doReset: () => { closeSheet(); ST.wipe(); toasts = []; route = { tab: 'now', sub: null }; weekSel = null; main.innerHTML = ''; start() },
+  ctrAdd: () => openSheet('Add counter', `<form data-form="ctrAdd">${field('What are you counting days without?', '<input name="name" placeholder="e.g. Days clean" required autocomplete="off">')}${field('Clean since', `<input type="datetime-local" name="since" value="${localDT(nowMs())}" required>`)}<button class="btn big-btn amberbg wide">Start counting</button></form>`),
+  ctrRelapse: (d) => { const c = S.counters.find((x) => x.id === d.id); if (c) openSheet('Relapsed?', `<form data-form="ctrRelapse" data-id="${c.id}"><p>This resets <b>${esc(c.name)}</b> from ${L.counterDays(c, nowMs())} days to 0. It is kept in the history. Be honest, then keep going: never miss twice.</p>${field('What happened? (optional)', '<input name="note" autocomplete="off">')}<button class="btn danger big-btn wide">Reset to 0</button><button type="button" class="btn ghost wide" data-act="closeSheet">Cancel</button></form>`) },
+  ctrEdit: (d) => { const c = S.counters.find((x) => x.id === d.id); if (c) openSheet('Edit counter', `<form data-form="ctrEdit" data-id="${c.id}">${field('Name', `<input name="name" value="${esc(c.name)}" required autocomplete="off">`)}${field('Clean since', `<input type="datetime-local" name="since" value="${localDT(c.since)}" required>`)}<p class="mut sm">History: ${(c.history || []).map((h) => `${L.prettyDate(L.keyOf(new Date(h.end)))} (${Math.floor((h.end - h.start) / 864e5)}d)`).join(', ') || 'no relapses'}</p><button class="btn big-btn amberbg wide">Save</button><button type="button" class="btn danger wide" data-act="ctrDel" data-id="${c.id}">Delete counter</button></form>`) },
+  ctrDel: (d) => { S.counters = S.counters.filter((x) => x.id !== d.id); closeSheet(); commit() },
   closeSheet,
   dismissToast: (d) => { toasts.splice(Number(d.i), 1); renderToasts() },
 }
@@ -178,6 +198,9 @@ const forms = {
     else if (r.trades.length >= L.MAX_TRADES) toast('Done for today', '', 'bad')
     if (v.followed === 'no') { const nd = L.firstTradingDayFrom(L.addDays(k, 1)); toast('Rule broken', nd === L.addDays(k, 1) ? 'Tomorrow is SIM ONLY.' : `Next trading day (${L.DAY[L.dow(nd)]}) is SIM ONLY.`, 'bad') }
   },
+  ctrAdd: (f) => { const v = fd(f), t = new Date(v.since).getTime(); if (!v.name.trim() || !(t <= nowMs())) return toast('Check the name and start time', 'It cannot start in the future.', 'bad'); S.counters.push({ id: uid(), name: v.name.trim(), since: t, history: [] }); closeSheet(); commit() },
+  ctrRelapse: (f) => { const c = S.counters.find((x) => x.id === f.dataset.id); if (c) L.counterRelapse(c, nowMs(), fd(f).note.trim()); closeSheet(); commit(); toast('Counter reset', 'Day 0. Start again now.') },
+  ctrEdit: (f) => { const c = S.counters.find((x) => x.id === f.dataset.id), v = fd(f), t = new Date(v.since).getTime(); if (c && v.name.trim() && t <= nowMs()) { c.name = v.name.trim(); c.since = t } closeSheet(); commit() },
   pinChange: async (f) => {
     const v = fd(f)
     if (!(await ST.verifyPin(v.old))) return toast('Wrong current PIN', '', 'bad')
@@ -255,7 +278,7 @@ window.addEventListener('pagehide', () => { if (S) ST.flush() })
 // ---------------- boot ----------------
 async function boot() { if (S && (await refresh(todayKey()))) render() }
 function start() {
-  showLock(() => { lastKey = todayKey(); render(); boot(); syncPush() })
+  showLock(() => { lastKey = todayKey(); render(); boot(); syncPush(); applyPending() })
 }
 start()
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})

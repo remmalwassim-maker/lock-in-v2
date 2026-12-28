@@ -67,7 +67,7 @@ test('day-type switching: uni vs free vs night shift (off by default)', () => {
   const free = L.blocksFor(s, '2026-12-30'); s.settings.planner[3].type = 'free'
   const f2 = L.blocksFor(s, '2026-12-30') // Wed switched to free: 09:00-12:00 training
   assert.deepEqual([f2[0].id, f2[0].start, f2[0].end], ['train', 540, 720])
-  assert.ok(free.some((b) => b.id === 'uni'))
+  assert.ok(!free.some((b) => b.id === 'uni')) // no uni timer: you know when uni is
   s.settings.planner[3].type = 'night'
   assert.equal(L.dayCfg(s, '2026-12-30').type, 'uni') // night shift disabled: falls back
   s.settings.nightShift = true
@@ -239,4 +239,24 @@ test('PIN encryption round-trip: right PIN decrypts, wrong PIN and tampering fai
   await assert.rejects(() => C.openVault('123456', bad))
   const v2 = await C.sealVault(key, salt, iter, data)
   assert.notEqual(v2.iv, vault.iv) // fresh IV every save
+})
+
+test('counter: counts days, relapse resets and keeps history and best streak', () => {
+  const D = 864e5, c = { id: 'x', name: 'Clean', since: 0, history: [] }
+  assert.equal(L.counterDays(c, 10.5 * D), 10)
+  L.counterRelapse(c, 10 * D, 'slip')
+  assert.equal(L.counterDays(c, 10.5 * D), 0)
+  assert.equal(c.history.length, 1)
+  assert.equal(Math.round(L.counterBest(c, 13 * D)), 10) // best past streak beats the current 3 days
+  assert.equal(L.counterDays(c, 25 * D), 15)
+})
+
+test('uni days have no uni timer block', () => {
+  assert.ok(!L.blocksFor(mk(), '2026-12-29').some((b) => b.id === 'uni'))
+})
+
+test('Uber Eats flag is ignored on night shift days', () => {
+  const s = mk({ '2026-12-29': { uber: true } }, { nightShift: true }); s.settings.planner[2].type = 'night'
+  assert.equal(L.dayCfg(s, '2026-12-29').uber, false)
+  assert.ok(!L.dayTypeLabel(s, '2026-12-29').includes('Uber'))
 })

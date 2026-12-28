@@ -12,7 +12,7 @@ export const DEFAULT_CHECKLIST = [
 const fresh = () => ({
   v: 3, startDate: DEFAULT_START,
   settings: { planner: defaultPlanner(), nightShift: false, exams: [...DEFAULT_EXAMS], checklist: structuredClone(DEFAULT_CHECKLIST), sources: [...DEFAULT_SOURCES], notif: { ...DEFAULT_NOTIF } },
-  days: {}, gym: [], runs: [], weights: [], sessions: [], income: [], words: [],
+  days: {}, gym: [], runs: [], weights: [], sessions: [], income: [], words: [], counters: [],
   timer: { running: false, startedAt: 0, acc: 0, cat: 'Replay reps', date: '' },
   dtimer: { running: false, startedAt: 0, acc: 0, date: '', done15: false },
   fired: {}, pushOn: false,
@@ -22,7 +22,7 @@ function merge(raw) {
   s.settings = { ...f.settings, ...(raw.settings || {}) }
   s.settings.planner = { ...f.settings.planner, ...(raw.settings?.planner || {}) }
   s.settings.notif = { ...f.settings.notif, ...(raw.settings?.notif || {}) }
-  for (const a of ['gym', 'runs', 'weights', 'sessions', 'income', 'words']) if (!Array.isArray(s[a])) s[a] = []
+  for (const a of ['gym', 'runs', 'weights', 'sessions', 'income', 'words', 'counters']) if (!Array.isArray(s[a])) s[a] = []
   for (const o of ['days', 'fired']) if (!s[o] || typeof s[o] !== 'object') s[o] = {}
   if (!Array.isArray(s.settings.checklist) || !s.settings.checklist.length) s.settings.checklist = f.settings.checklist
   s.timer = { ...f.timer, ...(raw.timer || {}) }; s.dtimer = { ...f.dtimer, ...(raw.dtimer || {}) }

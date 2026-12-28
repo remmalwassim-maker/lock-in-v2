@@ -1,5 +1,5 @@
 // Network-first for the app's own files (so updates always arrive), cache fallback so it works fully offline.
-const CACHE = 'lockin3-v1'
+const CACHE = 'lockin3-v2'
 const FILES = ['./', 'js/push.js','index.html', 'css/style.css', 'manifest.webmanifest', 'fonts/inter.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/app.js', 'js/logic.js', 'js/clock.js', 'js/store.js', 'js/prayer.js', 'js/ui.js',
   'js/crypto.js', 'js/lock.js', 'js/views/now.js', 'js/views/today.js', 'js/views/log.js', 'js/views/week.js', 'js/views/plan.js', 'js/views/settings.js']

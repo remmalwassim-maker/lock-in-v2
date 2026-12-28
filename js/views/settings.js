@@ -11,7 +11,6 @@ function plannerHtml() {
   return [1, 2, 3, 4, 5, 6, 0].map((d) => {
     const p = { ...L.defaultPlanner()[d], ...(S.settings.planner[d] || {}) }
     return `<div class="card"><div class="row2"><b>${L.DAY[d]}</b>${sel(d + '.type', [['uni', 'Uni day'], ['free', 'Free day'], ['night', 'Night shift']], p.type)}</div>
-      ${p.type === 'uni' ? `<div class="two"><label class="fld"><span>Uni from</span><input type="time" data-pl="${d}.uniStart" value="${p.uniStart}"></label><label class="fld"><span>Uni until</span><input type="time" data-pl="${d}.uniEnd" value="${p.uniEnd}"></label></div>` : ''}
       <div class="chips left">${tg(d + '.run', p.run, 'Run day')}${tg(d + '.football', p.football, 'Football')}${tg(d + '.uber', p.uber, 'Uber Eats')}</div></div>`
   }).join('')
 }
@@ -39,6 +38,13 @@ export function renderSettings() {
   <div class="card" style="margin-top:12px"><b>Alerts when the app is closed</b>
     <p class="mut sm pad">${!supported ? 'This browser does not support push.' : needHome ? 'On iPhone: open the app from the Home Screen icon first (Share, Add to Home Screen), then turn this on.' : S.pushOn ? 'On. Reminders are sent by the server.' : 'Off. Reminders only show while the app is open.'}</p>
     ${supported && !needHome ? (S.pushOn ? '<button class="btn wide" data-act="pushOff">Turn off</button>' : '<button class="btn amberbg wide" data-act="pushOn">Turn on notifications</button>') : ''}</div>
+  <div class="eyebrow top">CALENDAR</div>
+  <div class="card"><p class="mut sm">Subscribe once and your Calendar app shows the sessions, exams and reminder alerts, and updates itself.</p>
+    <a class="btn amberbg wide" href="webcal://remmalwassim-maker.github.io/lock-in-v2/reminders.ics">Subscribe in Calendar</a></div>
+  <div class="eyebrow top">APPLE HEALTH</div>
+  <div class="card"><p class="mut sm">iPhone does not let a web app read Health directly. Use a Shortcut instead: Shortcuts, new Shortcut, "Find Health Samples" (Body Mass or Workouts), then "Open URLs" with the link below, filling in the numbers from the previous step. Add it as an Automation to run daily. Entries are logged after you enter your PIN.</p>
+    <input readonly value="${esc(location.origin + location.pathname.replace(/index\.html$/, ''))}?weight=76.5&run=3.2&runmin=29&gym=1" onclick="this.select()">
+    <p class="mut sm pad">weight in kg, run in km, runmin in minutes, gym=1, optional date=YYYY-MM-DD. Same day entries are replaced.</p></div>
   <div class="eyebrow top">PRIVACY</div>
   <div class="card"><p class="mut sm">Everything is encrypted with your PIN on this phone. If you forget the PIN the data cannot be recovered.</p>
     <button class="btn wide" data-act="lockNow">Lock now</button><button class="btn wide" data-act="pinChange">Change PIN</button></div>

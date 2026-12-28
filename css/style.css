@@ -141,3 +141,4 @@ input[type=search] { margin: 4px 0 8px; }
 .pad3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .pad3 button { height: 68px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-size: 26px; font-weight: 700; } .pad3 button:active { background: var(--card2); }
 .lopt { display: flex; gap: 10px; align-items: center; text-align: left; margin-top: 18px; color: var(--mut); font-size: 14px; } .lopt input { width: 20px; min-height: 20px; height: 20px; }
 body.cover main, body.cover #tabs { visibility: hidden; }
+a.btn { text-decoration: none; color: inherit; } a.btn.amberbg { color: #0A0A0B; }

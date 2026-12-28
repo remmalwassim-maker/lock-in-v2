@@ -16,6 +16,11 @@ export function banners(c) {
   return out.join('')
 }
 
+export function counterCards(compact) {
+  const t = nowMs()
+  return S.counters.map((c) => `<section class="card row2"><div><div class="eyebrow">${esc(c.name).toUpperCase()}</div><div class="mut sm">Best ${Math.floor(L.counterBest(c, t))} days . ${(c.history || []).length} relapse${(c.history || []).length === 1 ? '' : 's'}</div></div><div class="num amber" data-ctr="${c.id}">${L.counterDays(c, t)}<span class="mut" style="font-size:16px"> days</span></div></section>`).join('')
+}
+
 export function renderNow(c) {
   const { k, sec, pd } = c
   const idx = L.dayIndex(S.startDate, k), base = dayStartMs(k)
@@ -45,5 +50,6 @@ export function renderNow(c) {
   ${nxt ? `<section class="card row2"><div><div class="eyebrow">NEXT</div><div class="h2">${esc(nxt.label)} <span class="mut">${L.hm(nxt.start)}</span></div></div><div class="num" data-cd="${base + nxt.start * 60000}">${countdown((base + nxt.start * 60000 - nowMs()) / 1000)}</div></section>` : ''}
   <section class="card"><div class="row2"><div class="eyebrow">NEXT PRAYER. LONDON</div>${nextP ? `<div class="mut">${nextP.n} ${nextP.t}</div>` : ''}</div>
     ${nextP ? `<div class="num amber" data-cd="${nextP.ms}">${countdown((nextP.ms - nowMs()) / 1000)}</div>` : `<div class="mut pad">No prayer times cached yet. Open the app online once.</div>`}</section>
+  ${counterCards(true)}
   <section class="card"><div class="eyebrow">TODAY</div><div class="mrs">${L.AREAS.map(([a, n]) => miniRing(st[a].pct, n, st[a].total ? `${st[a].done}/${st[a].total}` : '-')).join('')}</div></section>`
 }

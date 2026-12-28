@@ -74,6 +74,12 @@ function darijaCard(c) {
     ${words.map((w) => `<div class="li"><b>${esc(w.text)}</b><span>${esc(w.meaning || '')}</span></div>`).join('')}</div>`
 }
 
+function counterCard() {
+  const t = nowMs()
+  return `<div class="card"><div class="row2"><div class="eyebrow">COUNTERS</div><button class="btn sm" data-act="ctrAdd">Add counter</button></div>
+    ${S.counters.map((c) => `<div class="li" style="align-items:center"><b style="min-width:0;flex:1">${esc(c.name)}</b><span style="flex:none"><b class="amber">${L.counterDays(c, t)}</b> days</span><button class="btn sm" data-act="ctrRelapse" data-id="${c.id}">Relapsed</button><button class="btn sm ghost" data-act="ctrEdit" data-id="${c.id}">Edit</button></div>`).join('') || '<p class="mut sm pad">Count the days since you quit something. A relapse resets it and is kept in the history.</p>'}</div>`
+}
+
 function diaryCard(c) {
   const d = L.getDay(S, c.k)
   return `<div class="card ${String(d.diary || '').trim() ? 'filled' : ''}"><div class="row2"><div class="eyebrow">PRIVATE DIARY</div><div class="mut sm">Encrypted</div></div>
@@ -100,6 +106,6 @@ export function renderToday(c) {
   h += sect('BODY', st.body, rows('body'))
   h += sect('TRADING', st.trading, `${by('trading').some((i) => i.id === 'train') ? trainCard(c) : ''}${liveCard(c)}${by('trading').some((i) => i.id === 'review') ? `<div class="list">${row(d.ticks.review, 'Weekly trade review', 'No live session on Fridays', 'data-act="tick" data-id="review"')}</div>` : ''}`)
   h += sect('MONEY', st.money, moneyCard(c))
-  h += sect('MIND', st.mind, `${darijaCard(c)}${rows('mind')}${diaryCard(c)}`)
+  h += sect('MIND', st.mind, `${darijaCard(c)}${counterCard()}${rows('mind')}${diaryCard(c)}`)
   return h
 }
