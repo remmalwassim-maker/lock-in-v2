@@ -121,3 +121,23 @@ input:focus, select:focus, textarea:focus { border-color: var(--amber); }
 #overlay { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; }
 .ov-card { max-width: 480px; width: 100%; } .ov-card h1 { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; margin-top: 8px; } .ov-card p { margin: 18px 0 28px; }
 [hidden] { display: none !important; }
+
+/* v3 */
+.row2.top { margin: 26px 0 10px; }
+.chips.left { justify-content: flex-start; }
+.mrs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 12px; }
+.mr { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mr svg { width: 52px; height: 52px; } .mr svg .ring-bg, .mr svg .ring-fg { stroke-width: 6; } .ring-fg.full { stroke: var(--green); }
+.mr b { position: absolute; top: 15px; font-size: 12px; font-weight: 800; } .mr span { font-size: 11px; color: var(--mut); font-weight: 600; }
+.card.filled { border-color: #6b4c00; }
+textarea { resize: vertical; }
+.li[data-act] { cursor: pointer; } .li i { font-style: normal; }
+input[type=search] { margin: 4px 0 8px; }
+/* lock screen + privacy cover */
+#lock { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; justify-content: center; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 24px) 24px 24px; }
+.lk { width: 100%; max-width: 360px; margin: auto; text-align: center; } .lk .blk { margin-top: 10px; } .lk .btn.wide { margin-top: 14px; }
+.dots { display: flex; justify-content: center; gap: 14px; margin: 26px 0 10px; } .dots i { width: 16px; height: 16px; border-radius: 99px; border: 2px solid #3a3a40; } .dots i.on { background: var(--amber); border-color: var(--amber); }
+.lmsg { min-height: 22px; font-size: 14px; margin-bottom: 8px; }
+.pad3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .pad3 button { height: 68px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-size: 26px; font-weight: 700; } .pad3 button:active { background: var(--card2); }
+.lopt { display: flex; gap: 10px; align-items: center; text-align: left; margin-top: 18px; color: var(--mut); font-size: 14px; } .lopt input { width: 20px; min-height: 20px; height: 20px; }
+body.cover main, body.cover #tabs { visibility: hidden; }

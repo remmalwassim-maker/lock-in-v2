@@ -1,28 +1,52 @@
-import { S } from '../store.js'
+import * as L from '../logic.js'
+import { S, legacyV2 } from '../store.js'
 import { esc } from '../ui.js'
+import { pushSupported, isStandalone, isIOS } from '../push.js'
 
-const NOTIF = [['fajr10', '10 min before Fajr'], ['prep', '13:55 Prep in 5'], ['sess', '14:25 Session in 5'], ['stop', '15:30 Hard stop. Journal.'], ['phone', '22:20 Phone out in 10'], ['night', '22:35 Night check (if not done)'], ['sun', 'Sunday 18:00 Weekly review']]
+const NOTIF = [['pray10', '10 min before each prayer'], ['prep', '13:55 prep'], ['stop', '15:30 hard stop'], ['night', '22:30 night check (non-shift days)'], ['shift', '22:40 Shift in 20 (shift days)'], ['sun', 'Sunday 18:00 weekly review']]
+const sel = (path, opts, v) => `<select data-pl="${path}">${opts.map(([val, lab]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${lab}</option>`).join('')}</select>`
+const tg = (path, on, label) => `<button class="chip ${on ? 'sel' : ''}" data-act="plToggle" data-pl="${path}">${label}</button>`
+
+function plannerHtml() {
+  return [1, 2, 3, 4, 5, 6, 0].map((d) => {
+    const p = { ...L.defaultPlanner()[d], ...(S.settings.planner[d] || {}) }
+    return `<div class="card"><div class="row2"><b>${L.DAY[d]}</b>${sel(d + '.type', [['uni', 'Uni day'], ['free', 'Free day'], ['night', 'Night shift']], p.type)}</div>
+      ${p.type === 'uni' ? `<div class="two"><label class="fld"><span>Uni from</span><input type="time" data-pl="${d}.uniStart" value="${p.uniStart}"></label><label class="fld"><span>Uni until</span><input type="time" data-pl="${d}.uniEnd" value="${p.uniEnd}"></label></div>` : ''}
+      <div class="chips left">${tg(d + '.run', p.run, 'Run day')}${tg(d + '.football', p.football, 'Football')}${tg(d + '.uber', p.uber, 'Uber Eats')}</div></div>`
+  }).join('')
+}
 
 export function renderSettings() {
-  const perm = 'Notification' in window ? Notification.permission : 'unsupported'
-  return `<div class="row2"><h1 class="blk">SETTINGS</h1><button class="btn sm ghost" data-act="closeSettings">Back</button></div>
-  <section class="card"><div class="eyebrow">START DATE</div><form data-form="startDate" class="inl"><input type="date" name="d" value="${S.startDate}" required><button class="btn sm">Save</button></form><div class="mut sm">Day 1 of 30. Weeks are 7-day blocks from here. Week 4 is 9 days.</div></section>
-  <section class="card"><div class="eyebrow">TRADING CHECKLIST</div>
-    ${S.settings.checklist.map((i) => `<form class="inl" data-form="checkItem" data-id="${i.id}"><input name="t" value="${esc(i.text)}" autocomplete="off"><button class="btn sm">Save</button><button type="button" class="btn sm ghost" data-act="delCheck" data-id="${i.id}">Remove</button></form>`).join('')}
-    <form class="inl" data-form="addCheck"><input name="t" placeholder="New checklist item" autocomplete="off"><button class="btn sm">Add</button></form>
-    <div class="mut sm">Editing the list changes which items must be ticked to unlock Log trade.</div></section>
-  <section class="card"><div class="eyebrow">NOTIFICATIONS</div>
-    ${NOTIF.map(([id, lab]) => `<button class="toggle ${S.settings.notif[id] ? 'on' : ''}" data-act="notif" data-id="${id}"><span>${lab}</span><b>${S.settings.notif[id] ? 'On' : 'Off'}</b></button>`).join('')}
-    ${S.pushOn && perm === 'granted'
-      ? `<div class="banner ok"><b>PUSH ON</b><span>Reminders arrive even when the app is closed.</span></div><button class="btn ghost wide" data-act="pushOff">Turn off notifications</button>`
-      : `<button class="btn amberbg wide" data-act="pushOn">Turn on notifications</button><div class="mut sm">${perm === 'denied' ? 'Blocked in iOS Settings. Enable under Settings, Notifications, LOCK IN.' : 'On iPhone, open the app from its Home Screen icon first. Permission: ' + perm + '.'}</div>`}
-  </section>
-  <section class="card"><div class="eyebrow">DATA</div>
-    <button class="btn wide" data-act="exportFile">Export JSON file</button>
-    <button class="btn ghost wide" data-act="exportCopy">Copy JSON to clipboard</button>
-    <label class="btn ghost wide filebtn">Import JSON file<input type="file" accept="application/json,.json" data-file="import" hidden></label>
-    <form data-form="importText"><textarea name="t" rows="3" placeholder="Or paste a backup here"></textarea><button class="btn ghost wide">Import pasted JSON</button></form>
-    <div class="mut sm" id="dataMsg"></div>
-  </section>
-  <section class="card"><div class="eyebrow">DANGER</div><button class="btn danger wide" data-act="resetAsk">Reset all data</button></section>`
+  const supported = pushSupported(), needHome = isIOS() && !isStandalone(), old = legacyV2()
+  return `<div class="row2"><h1 class="blk">Settings</h1><button class="btn sm" data-act="closeSettings">Done</button></div>
+  <div class="eyebrow top">RESET START DATE</div>
+  <form data-form="startDate" class="inl"><input type="date" name="d" value="${S.startDate}" required><button class="btn amberbg">Save</button></form>
+  <p class="mut sm">Weeks run Monday to Sunday. Default Mon 28 Dec 2026.</p>
+  <div class="eyebrow top">NIGHT SHIFTS</div>
+  <button class="toggle ${S.settings.nightShift ? 'on' : ''}" data-act="nightShift"><span>Night shift days (23:00 to 07:00)</span><b>${S.settings.nightShift ? 'ON' : 'OFF'}</b></button>
+  <div class="eyebrow top">WEEKLY PLANNER</div><p class="mut sm">Sets each weekday's type. Revision days are automatic.</p>${plannerHtml()}
+  <div class="eyebrow top">EXAM DATES</div>
+  <div class="chips left">${S.settings.exams.map((e) => `<button class="chip sel" data-act="delExam" data-d="${e}">${L.prettyDate(e)} x</button>`).join('')}</div>
+  <form data-form="addExam" class="inl"><input type="date" name="d" required><button class="btn">Add</button></form>
+  <div class="eyebrow top">INCOME SOURCES</div>
+  <div class="chips left">${S.settings.sources.map((s, i) => `<button class="chip sel" data-act="delSource" data-i="${i}">${esc(s)} x</button>`).join('')}</div>
+  <form data-form="addSource" class="inl"><input name="t" placeholder="Zapp, Reselling" required autocomplete="off"><button class="btn">Add</button></form>
+  <div class="eyebrow top">PRE-SESSION CHECKLIST</div>
+  ${S.settings.checklist.map((i) => `<form data-form="checkItem" data-id="${i.id}" class="inl"><input name="t" value="${esc(i.text)}"><button class="btn sm">Save</button><button type="button" class="btn sm danger" data-act="delCheck" data-id="${i.id}">Del</button></form>`).join('')}
+  <form data-form="addCheck" class="inl"><input name="t" placeholder="Add checklist item" required autocomplete="off"><button class="btn">Add</button></form>
+  <div class="eyebrow top">NOTIFICATIONS</div>
+  ${NOTIF.map(([id, lab]) => `<button class="toggle ${S.settings.notif[id] ? 'on' : ''}" data-act="notif" data-id="${id}"><span>${lab}</span><b>${S.settings.notif[id] ? 'ON' : 'OFF'}</b></button>`).join('')}
+  <div class="card" style="margin-top:12px"><b>Alerts when the app is closed</b>
+    <p class="mut sm pad">${!supported ? 'This browser does not support push.' : needHome ? 'On iPhone: open the app from the Home Screen icon first (Share, Add to Home Screen), then turn this on.' : S.pushOn ? 'On. Reminders are sent by the server.' : 'Off. Reminders only show while the app is open.'}</p>
+    ${supported && !needHome ? (S.pushOn ? '<button class="btn wide" data-act="pushOff">Turn off</button>' : '<button class="btn amberbg wide" data-act="pushOn">Turn on notifications</button>') : ''}</div>
+  <div class="eyebrow top">PRIVACY</div>
+  <div class="card"><p class="mut sm">Everything is encrypted with your PIN on this phone. If you forget the PIN the data cannot be recovered.</p>
+    <button class="btn wide" data-act="lockNow">Lock now</button><button class="btn wide" data-act="pinChange">Change PIN</button></div>
+  <div class="eyebrow top">BACKUP</div>
+  <div class="card"><p class="mut sm">An encrypted file only opens with the PIN it was made with.</p>
+    <button class="btn wide" data-act="exportFile">Export encrypted backup</button><button class="btn wide" data-act="exportCopy">Copy encrypted backup</button>
+    <button class="btn wide" data-act="importAsk">Import a backup</button><div class="mut sm pad" id="dataMsg"></div></div>
+  ${old ? `<div class="eyebrow top">OLD DATA (v2, NOT ENCRYPTED)</div><div class="card"><p class="mut sm">The previous version stored its data without encryption on this phone.</p>
+    <button class="btn wide" data-act="oldExport">Export old data</button><button class="btn danger wide" data-act="oldDelete">Delete old unencrypted data</button></div>` : ''}
+  <div class="eyebrow top">RESET</div><button class="btn danger wide" data-act="resetAsk">Delete all data on this phone</button>`
 }

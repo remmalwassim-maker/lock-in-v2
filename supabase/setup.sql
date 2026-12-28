@@ -11,6 +11,7 @@ create table if not exists public.lockin2_subs (
   last_min text,
   created_at timestamptz default now()
 );
+alter table public.lockin2_subs add column if not exists shift_days jsonb default '[]';
 alter table public.lockin2_subs enable row level security; -- no policies: only the edge function (service role) can read or write
 
 select cron.schedule('lockin2-push', '* * * * *', $$
